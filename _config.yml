@@ -8,12 +8,12 @@
 
 # Site Settings
 locale                   : "en-US"
-title                    : Your Name
+title                    : Davis Adams
 title_separator          : "-"
 subtitle                 : # site tagline that appears below site title in masthead
-name                     : Your Name
-description              : Your Name - Projects and CV 
-baseurl                  : "" # Set this to your repo name 
+name                     : Davis Adams
+description              : I’m a driven Mechanical Engineering student with a strong interest in aerospace systems, robotics, and computational modeling.
+baseurl                  : "/fa25-portfolio-dha456" # Set this to your repo name 
 
 # Theme and Style
 theme: jekyll-theme-minimal
