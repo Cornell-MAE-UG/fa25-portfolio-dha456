@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quarter car demo</title>
+<style>
+:root { --bg:#ffffff; --panel:#f6f7f9; --ink:#222222; --muted:#666666; --grid:#e3e3e3; --passive:#f47230; --fb:#257de0; }
+@media (prefers-color-scheme: dark) { :root { --bg:#191919; --panel:#232323; --ink:#efefef; --muted:#9c9c9c; --grid:#333333; --passive:#e76624; --fb:#338ced; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width:760px; margin:0 auto; padding:16px; }
+.controls { display:grid; grid-template-columns:1fr; gap:10px; background:var(--panel); border-radius:10px; padding:12px 14px; }
+label { display:flex; justify-content:space-between; font-weight:600; }
+label span { font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; accent-color:var(--fb); }
+canvas { width:100%; height:300px; display:block; margin-top:12px; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:10px; }
+.stat { background:var(--panel); border-radius:10px; padding:10px 12px; }
+.stat .k { font-size:12px; color:var(--muted); }
+.stat .v { font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
+.stat .p { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.key { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:6px; flex-wrap:wrap; }
+.sw { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:6px; border-radius:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls">
+    <label for="kd">Feedback gain kd <span id="kdv"></span></label>
+    <input id="kd" type="range" min="0" max="4500" step="50" value="3000">
+    <label for="bump">Bump height <span id="bumpv"></span></label>
+    <input id="bump" type="range" min="1" max="10" step="0.5" value="5">
+  </div>
+  <canvas id="plot" aria-label="Body displacement over time, passive and with feedback"></canvas>
+  <div class="key"><span><i class="sw" style="background:var(--passive)"></i>Passive (kd = 0)</span><span><i class="sw" style="background:var(--fb)"></i>With feedback</span><span>Dashed line: road height after the bump</span></div>
+  <div class="stats">
+    <div class="stat"><div class="k">Body damping ratio</div><div class="v" id="s1"></div><div class="p" id="p1"></div></div>
+    <div class="stat"><div class="k">Overshoot</div><div class="v" id="s2"></div><div class="p" id="p2"></div></div>
+    <div class="stat"><div class="k">Settling time, 2 percent</div><div class="v" id="s3"></div><div class="p" id="p3"></div></div>
+    <div class="stat"><div class="k">Peak actuator force</div><div class="v" id="s4"></div><div class="p">passive: none</div></div>
+  </div>
+</div>
+<script>
+// Same quarter car model as jeep_quarter_car.m (2016 Jeep Cherokee, sources [1] to [3]).
+var mu = 43, ms = 3655*0.4536/4 - mu, ks = 26000, cs = 1544, kt = 190000;
+var dt = 0.001, T = 3;
+
+function aMatrix(g) {
+  return [[0, 1, 0, 0],
+          [-ks/ms, -(cs+g)/ms, ks/ms, cs/ms],
+          [0, 0, 0, 1],
+          [ks/mu, (cs+g)/mu, -(ks+kt)/mu, -cs/mu]];
+}
+function deriv(A, x, zr) {
+  var d = [0, 0, 0, 0];
+  for (var i = 0; i < 4; i++) {
+    for (var j = 0; j < 4; j++) { d[i] += A[i][j]*x[j]; }
+  }
+  d[3] += kt/mu*zr;
+  return d;
+}
+function simulate(g, h) {
+  var A = aMatrix(g), x = [0, 0, 0, 0], zs = [], vs = [];
+  var n = Math.round(T/dt);
+  for (var k = 0; k <= n; k++) {
+    zs.push(x[0]); vs.push(x[1]);
+    var k1 = deriv(A, x, h), x2 = [], x3 = [], x4 = [];
+    for (var i = 0; i < 4; i++) { x2.push(x[i] + dt/2*k1[i]); }
+    var k2 = deriv(A, x2, h);
+    for (var i = 0; i < 4; i++) { x3.push(x[i] + dt/2*k2[i]); }
+    var k3 = deriv(A, x3, h);
+    for (var i = 0; i < 4; i++) { x4.push(x[i] + dt*k3[i]); }
+    var k4 = deriv(A, x4, h);
+    for (var i = 0; i < 4; i++) { x[i] += dt/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]); }
+  }
+  return {zs: zs, vs: vs};
+}
+function metrics(r, h, g) {
+  var peak = 0, last = 0, vmax = 0;
+  for (var i = 0; i < r.zs.length; i++) {
+    if (r.zs[i] > peak) { peak = r.zs[i]; }
+    if (Math.abs(r.zs[i] - h) > 0.02*h) { last = i; }
+    if (Math.abs(r.vs[i]) > vmax) { vmax = Math.abs(r.vs[i]); }
+  }
+  return {over: 100*(peak - h)/h, ts: (last + 1)*dt, force: g*vmax};
+}
+// characteristic polynomial (Faddeev LeVerrier) then roots (Durand Kerner)
+function matMul(P, Q) {
+  var R = [];
+  for (var i = 0; i < 4; i++) { R.push([0,0,0,0]); for (var j = 0; j < 4; j++) { for (var k = 0; k < 4; k++) { R[i][j] += P[i][k]*Q[k][j]; } } }
+  return R;
+}
+function charPoly(A) {
+  var c = [1], M = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]], ck = 1;
+  for (var k = 1; k <= 4; k++) {
+    var AM = matMul(A, M), tr = 0;
+    for (var i = 0; i < 4; i++) { tr += AM[i][i]; }
+    ck = -tr/k; c.push(ck);
+    M = AM; for (var i = 0; i < 4; i++) { M[i][i] += ck; }
+  }
+  return c;
+}
+function cmul(a, b) { return [a[0]*b[0] - a[1]*b[1], a[0]*b[1] + a[1]*b[0]]; }
+function cdiv(a, b) { var d = b[0]*b[0] + b[1]*b[1]; return [(a[0]*b[0] + a[1]*b[1])/d, (a[1]*b[0] - a[0]*b[1])/d]; }
+function roots(c) {
+  var z = [[0.4, 0.9], [-3, 5], [-10, 40], [-20, -60]];
+  for (var it = 0; it < 500; it++) {
+    for (var i = 0; i < 4; i++) {
+      var p = [1, 0];
+      var val = [c[0], 0];
+      for (var k = 1; k < c.length; k++) { val = cmul(val, z[i]); val[0] += c[k]; }
+      var den = [1, 0];
+      for (var j = 0; j < 4; j++) { if (j != i) { den = cmul(den, [z[i][0] - z[j][0], z[i][1] - z[j][1]]); } }
+      var step = cdiv(val, den);
+      z[i] = [z[i][0] - step[0], z[i][1] - step[1]];
+    }
+  }
+  return z;
+}
+function bodyDamping(g) {
+  var z = roots(charPoly(aMatrix(g))), wn = 1e9, zeta = 1;
+  for (var i = 0; i < 4; i++) {
+    if (z[i][1] > 1e-6) {
+      var w = Math.sqrt(z[i][0]*z[i][0] + z[i][1]*z[i][1]);
+      if (w < wn) { wn = w; zeta = -z[i][0]/w; }
+    }
+  }
+  if (wn > 30) { return {zeta: 1, hz: 0}; }   // body mode no longer oscillates
+  return {zeta: zeta, hz: wn/2/Math.PI};
+}
+
+var cv = document.getElementById("plot"), ctx = cv.getContext("2d");
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function draw(rp, rf, h) {
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var L = 46, R = 10, Tp = 10, B = 30, ymax = Math.max(170*h*1000/100, 10);
+  ymax = Math.ceil(1000*h*1.8/10)*10;
+  function X(t) { return L + (W - L - R)*t/T; }
+  function Y(v) { return Tp + (H - Tp - B)*(1 - v/ymax); }
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--muted"); ctx.lineWidth = 1; ctx.font = "12px system-ui";
+  for (var t = 0; t <= T; t += 0.5) { ctx.beginPath(); ctx.moveTo(X(t), Tp); ctx.lineTo(X(t), H - B); ctx.stroke(); ctx.fillText(t.toFixed(1), X(t) - 9, H - B + 16); }
+  var stepY = ymax/4;
+  for (var v = 0; v <= ymax + 1e-9; v += stepY) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(W - R, Y(v)); ctx.stroke(); ctx.fillText(Math.round(v), 6, Y(v) + 4); }
+  ctx.fillText("mm", 6, Tp + 2); ctx.fillText("Time (s)", W - R - 54, H - 2);
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(L, Y(1000*h)); ctx.lineTo(W - R, Y(1000*h)); ctx.stroke(); ctx.setLineDash([]);
+  var sets = [[rp, css("--passive")], [rf, css("--fb")]];
+  for (var s = 0; s < 2; s++) {
+    ctx.strokeStyle = sets[s][1]; ctx.lineWidth = 2; ctx.beginPath();
+    for (var i = 0; i < sets[s][0].zs.length; i += 5) {
+      var x = X(i*dt), y = Y(1000*sets[s][0].zs[i]);
+      if (i == 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+  }
+}
+function update() {
+  var g = Number(document.getElementById("kd").value);
+  var h = Number(document.getElementById("bump").value)/100;
+  document.getElementById("kdv").textContent = g + " N s/m";
+  document.getElementById("bumpv").textContent = (h*100).toFixed(1) + " cm";
+  var rp = simulate(0, h), rf = simulate(g, h);
+  var mp = metrics(rp, h, 0), mf = metrics(rf, h, g);
+  var dp = bodyDamping(0), df = bodyDamping(g);
+  document.getElementById("s1").textContent = df.zeta >= 1 ? "1 or more" : df.zeta.toFixed(2);
+  document.getElementById("p1").textContent = "passive: " + dp.zeta.toFixed(2);
+  document.getElementById("s2").textContent = Math.max(mf.over, 0).toFixed(1) + " %";
+  document.getElementById("p2").textContent = "passive: " + mp.over.toFixed(1) + " %";
+  document.getElementById("s3").textContent = mf.ts.toFixed(2) + " s";
+  document.getElementById("p3").textContent = "passive: " + mp.ts.toFixed(2) + " s";
+  document.getElementById("s4").textContent = Math.round(mf.force) + " N";
+  draw(rp, rf, h);
+}
+document.getElementById("kd").addEventListener("input", update);
+document.getElementById("bump").addEventListener("input", update);
+window.addEventListener("resize", update);
+update();
+</script>
+</body>
+</html>

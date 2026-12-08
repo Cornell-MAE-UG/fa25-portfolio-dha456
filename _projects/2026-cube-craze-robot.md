@@ -116,8 +116,3 @@ void doSweepTurn();
   </div>
 </div>
 
----
-
-#### Notes
-- I preserved your original images and added the full final report text you provided. If you want me to rename the file, change the `title`, or adjust which images appear first, tell me which edits to make next.
-
