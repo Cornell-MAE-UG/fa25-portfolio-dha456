@@ -1,7 +1,7 @@
 ---
 layout: project
 title: Jeep Cherokee Quarter Car Suspension
-description: "[WRITE: one line on the project, shown in your projects gallery]"
+description: "My Jeep, Jennifer, is a car I care a lot about, so I decided to model her for my final System Dynamics project."
 technologies: [MATLAB, Python, State Space Modeling, Frequency Response, Feedback Control]
 image: /assets/images/mae3260-jeep-cover.png
 imagealt: Body motion of a 2016 Jeep Cherokee quarter car over a 5 cm bump, passive versus velocity feedback
@@ -9,25 +9,23 @@ author: Davis Adams
 published: true
 ---
 
-<!-- Same front matter keys as your Cube Craze page. The layout already prints the title and
-     the cover image, so they are not repeated below. Everything marked [WRITE: ...] is yours
-     to write (Campbell's rule: the words are yours). Delete each note once you fill it in. -->
-
 <div style="clear: both;"></div>
+
+*My Jeep, Jennifer, is a car I care a lot about, so I decided to model her for my final System Dynamics project. Whenever you see Jennifer on this page, that's my 2016 Jeep Cherokee.*
 
 <video src="{{ "/assets/images/mae3260-speed-bump.mp4" | relative_url }}" autoplay loop muted playsinline controls style="width: 100%;"></video>
 
-[WRITE: caption for the animation, one sentence]
+This is one corner of Jennifer rolling over a 5 cm bump. The regular suspension keeps on bouncing, while the one with feedback settles fast.
 
 ## Overview
 
-[WRITE: what the project is and why you picked your own Jeep, 2 to 3 sentences]
+I built a two mass model of one corner of my Jeep and asked one question: can adding feedback make a speed bump feel better? I picked my own car because the potholes in Ithaca are crazy, and I wanted to see what we could do, in theory, to make the ride better.
 
 ## The Model
 
 <img src="{{ "/assets/images/mae3260-quarter_car_schematic.png" | relative_url }}" alt="Quarter car schematic" style="width: 100%; max-width: 420px;">
 
-[WRITE: the two masses, the springs and damper, the road input, and the four states]
+The body sits on the suspension spring and damper, and the wheel sits on the tire, which acts like a really stiff spring. The bump pushes up on the tire. The four states are the body's position and speed and the wheel's position and speed. The new part is a feedback force that pushes against the body's speed.
 
 | Parameter | Value | Source |
 |---|---|---|
@@ -43,29 +41,29 @@ published: true
 
 <img src="{{ "/assets/images/mae3260-step_compare.png" | relative_url }}" alt="Speed bump response, passive versus velocity feedback" style="width: 100%;">
 
-[WRITE: what changes between the orange and blue lines]
+Orange is the stock suspension and blue has the feedback. The stock suspension overshoots about 58 percent and takes about 2.4 seconds to settle. With feedback it only overshoots about 6 percent and settles in about 0.7 seconds, and the peak drops from 79 mm to 53 mm.
 
 <img src="{{ "/assets/images/mae3260-two_modes.png" | relative_url }}" alt="Wheel and body motion, passive" style="width: 100%;">
 
-[WRITE: the fast wheel hop versus the slow body bounce]
+The wheel shakes fast, at about 11 Hz, and dies out quick. The body does a slow bounce at about 1.3 Hz, and that slow bounce is what you actually feel in the seat, so that's the one I went after.
 
 ## Poles, Natural Frequency and Damping Ratio
 
 <img src="{{ "/assets/images/mae3260-pole_map.png" | relative_url }}" alt="Pole map, passive and feedback" style="width: 100%;">
 
-[WRITE: how the body poles move with feedback]
+With feedback the body poles slide left but barely move up or down, so the body still bounces at about the same frequency but the bounce dies out way faster. The damping ratio goes from 0.21 to 0.68, while the natural frequency only goes from 1.26 to 1.30 Hz.
 
 ## Frequency Response
 
 <img src="{{ "/assets/images/mae3260-bode_compare.png" | relative_url }}" alt="Bode plot, passive and feedback" style="width: 100%;">
 
-[WRITE: the resonance peak and what happens to it]
+The tall peak near 1.3 Hz is where the body bounces the most. With feedback that peak gets flattened, so bumps at that rhythm don't get amplified as much.
 
 ## Picking the Feedback Gain
 
 <img src="{{ "/assets/images/mae3260-gain_sweep.png" | relative_url }}" alt="Damping ratio, overshoot, settling time and force versus gain" style="width: 100%;">
 
-[WRITE: why 3000, and what you give up at higher gain]
+As the gain goes up the damping keeps improving, but the actuator has to push harder. 3000 felt right because the damping ratio is near 0.7 and the force is about 930 N. Going higher costs more force for less benefit, so this is kind of the sweet spot.
 
 ## Results
 
@@ -83,16 +81,16 @@ published: true
 
 <iframe src="{{ "/assets/files/mae3260-quarter-car-demo.html" | relative_url }}" title="Quarter car demo" style="width: 100%; height: 720px; border: 0;"></iframe>
 
-[WRITE: one line telling people to move the sliders]
+I built this demo with Claude's help to understand what I was dealing with. Drag the sliders and watch how the ride changes.
 
 ## What I Took Away
 
-[WRITE: your takeaways, 2 to 4 sentences]
+My biggest takeaway is that damping and stiffness trade off more than I expected. Next I'd want to try a real active suspension, on a different road, with a different car. I really liked being able to bring so much of what I learned in this class into one project, and using Claude as a learning tool was a big part of that.
 
 ## Files
 
 - [MATLAB script]({{ "/assets/files/mae3260-jeep_quarter_car.m" | relative_url }})
-- [WRITE: link to your report PDF if you add it]
+<!-- Optional: add your report PDF to assets/files and link it here, like the MATLAB line above. -->
 
 ## References
 
