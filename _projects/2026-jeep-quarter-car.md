@@ -37,6 +37,10 @@ The body sits on the suspension spring and damper, and the wheel sits on the tir
 | Speed bump height | 5 cm step | my choice |
 | Feedback gain kd | 3,000 N s/m | my choice |
 
+## How I Did It
+
+First I got Jennifer's numbers: her body mass, wheel mass, spring, damper and tire stiffness, from her specs and the papers I cite below. Then I wrote the equations of motion for the body and the wheel, put them into state space with four states, and ran the 5 cm bump in MATLAB for the stock suspension. After that I got the poles, natural frequency and damping ratio, and finally the Bode plot to tie it all together. Adding the velocity feedback was the easy part. I swept the gain, picked 3000, and built the animation from the results.
+
 ## Speed Bump Response
 
 <img src="{{ "/assets/images/mae3260-step_compare.png" | relative_url }}" alt="Speed bump response, passive versus velocity feedback" style="width: 100%;">
