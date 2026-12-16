@@ -1,7 +1,7 @@
 ---
 layout: project
 title: Wind Turbine Blade Design (MAE 4272)
-description: "Designed, 3D printed and wind tunnel tested a 6 inch SD7037 wind turbine blade. I owned the CAD and the structural checks."
+description: "My team designed, 3D printed and wind tunnel tested a 6 inch wind turbine blade, and I owned the CAD and the structural checks."
 technologies: [Fusion 360, MATLAB, Blade Element Momentum Theory, Python Finite Element Analysis, 3D Printing, Wind Tunnel Testing]
 image: /assets/images/mae4272-blade-cover.png
 imagealt: Fusion 360 model of our 6 inch SD7037 wind turbine blade, with the root blended into the keyhole mount
@@ -11,38 +11,38 @@ published: true
 
 <div style="clear: both;"></div>
 
-*Group 3, Section 406, with Reggie Harris and Joshua DeLaney. MAE 4272 Fluids and Heat Transfer Laboratory, Cornell, Fall 2026.*
+*Group 3, Section 406, with Reggie Harris and Joshua DeLaney, for MAE 4272 Fluids and Heat Transfer Laboratory at Cornell, Fall 2026.*
 
 ## Overview
 
-Our team was asked to design, 3D print and wind tunnel test a small wind turbine blade for a rotor rig with tight limits: a 6 inch blade, under 2 inches of axial depth, a 2000 rpm rotor cap, a 0.245 inch keyhole mount, and a particle brake that can only take 5 oz in of torque. The goal was to capture as much power as possible over a realistic spread of wind (a Weibull distribution where most of the energy sits between 4 and 5.5 m/s), peak at a rotor speed we chose, and survive repeated tunnel runs without any damage.
+For our final lab project, my team had to design a small wind turbine blade, 3D print it, and test it in the wind tunnel. The rig came with a lot of limits. The blade could only be 6 inches long and under 2 inches deep, the rotor couldn't go past 2000 rpm, it had to lock into a 0.245 inch keyhole on the hub, and the brake loading it could only take about 5 oz in of torque. We wanted to pull as much power as we could out of the wind it would actually see, which is mostly between 4 and 5.5 m/s, peak at a rotor speed we picked, and not break after a bunch of runs.
 
-## Design Process
+## How We Designed It
 
-Instead of hand picking a shape, we wrote a MATLAB script that built candidate blades for 10 airfoils and lengths from 2.5 to 6 inches. Each blade was split into 20 sections, every section was twisted to its best lift to drag angle, and blade element momentum theory gave torque and power from 0.5 to 11 m/s. Any design that went over the brake torque or our 27.5 MPa stress limit (half of Accura 25's flexural strength) got thrown out, and the rest were scored by power weighted by how often each wind speed actually happens. The SD7037 airfoil won at a 6° angle of attack, with the chord tapering from 1.63 to 0.51 inches and the twist going from 27.4° at the root to 1.6° at the tip, for a predicted 2.5 W near 4.75 m/s.
+Instead of guessing at a shape, we wrote a MATLAB script that built a ton of blades for us. It tried 10 different airfoils and lengths from 2.5 to 6 inches, split each blade into 20 slices, and twisted every slice so it hit the wind at its best lift to drag angle. Then it used blade element momentum theory to get the torque and power from 0.5 to 11 m/s. Anything that went over the brake's torque limit or our 27.5 MPa stress limit (half of what the Accura 25 resin can take) got thrown out, and the rest got scored on power weighted by how often each wind speed actually happens. The SD7037 airfoil won. It sits at a 6° angle of attack, the chord shrinks from 1.63 inches at the root to 0.51 at the tip, the twist goes from 27.4° down to 1.6°, and the model predicted about 2.5 W near 4.75 m/s.
 
 <img src="{{ "/assets/images/mae4272-chord-twist.png" | relative_url }}" alt="Chord and twist distributions along the blade" style="width: 100%;">
 
-*Chord and twist along the blade. The root sees the wind coming in steep, so it needs a lot of twist, and the tip moves fast, so it sits almost flat.*
+*The root moves slow, so the wind hits it steep and it needs a lot of twist. The tip moves fast, so it sits almost flat.*
 
-## My Part: CAD and Structural Checks
+## What I Worked On
 
-I owned the CAD and the structural checks. I built the blade in Fusion 360 from 15 stations between 1.45 and 7.00 inches of radius: at each station I scaled the airfoil by the chord, rotated it by the twist, stacked it on the 35 percent chord point, and lofted it all into one solid. I blended the root straight into the keyhole so the blade and mount are a single body with no joint to fail, and thickened the trailing edge so it would print cleanly. The final blade came out 5.985 inches long with 0.63 to 0.76 inches of axial depth, and it printed and fit the hub on the first try. For the structure, a Python finite element check at 1800 rpm and the worst case thrust at 6.5 m/s put the peak stress at 2.8 MPa at midspan, and a beam theory hand check agreed at 2.9 MPa, roughly ten times under our limit.
+My part was the CAD and making sure the blade wouldn't break. I built it in Fusion 360 from 15 cross sections between 1.45 and 7 inches out from the center. At each one I scaled the airfoil to the right chord, rotated it by the twist, lined them all up at 35 percent of the chord, and lofted everything into one solid. I blended the root straight into the keyhole so the blade and the mount are one piece with no joint to snap, and I thickened the trailing edge so it would print clean. The final blade came out 5.985 inches long and 0.63 to 0.76 inches deep, and it printed and fit the hub on the first try. For strength, I ran a Python finite element model at 1800 rpm with the worst thrust at 6.5 m/s and got a peak stress of 2.8 MPa in the middle of the blade. A beam theory hand calc gave 2.9 MPa, so the two agreed, and we were about ten times under our limit.
 
 <img src="{{ "/assets/images/mae4272-blade-stress.png" | relative_url }}" alt="Von Mises stress on the blade at 1800 rpm and 6.5 m/s" style="width: 100%;">
 
-*Stress at 1800 rpm and 6.5 m/s. The highest stress lands at midspan, not at the keyhole, which is what we wanted.*
+*The highest stress shows up in the middle of the blade, not at the keyhole, which is exactly where we wanted it.*
 
-## Testing and Results
+## Testing
 
-We tested at 3, 5 and 6 m/s in the lab wind tunnel. The brake sets torque instead of speed, so at each wind speed we started with a light brake load, stepped it up, let the rotor settle, and logged speed and torque until it stalled, with power equal to rotor speed times brake torque. Peak power was 0.10 W at 3 m/s, 1.3 W at 5 m/s and 3.3 W at 6 m/s, which works out to power coefficients of 0.06, 0.18 and 0.25. Max brake torque was 2.2 oz in, under half the limit, and the blade had no visible damage after any run.
+We ran it in the wind tunnel at 3, 5 and 6 m/s. The brake controls torque, not speed, so at each wind speed we started with a light load, bumped it up step by step, let the rotor settle, and logged the speed and torque until it stalled. Power is just rotor speed times torque. We peaked at 0.10 W at 3 m/s, 1.3 W at 5 m/s and 3.3 W at 6 m/s, which works out to power coefficients of 0.06, 0.18 and 0.25. The most torque we ever put on the brake was 2.2 oz in, less than half the limit, and the blade showed no damage after any run.
 
 <img src="{{ "/assets/images/mae4272-power-curves.png" | relative_url }}" alt="Measured power versus rotor speed at 3, 5 and 6 m/s" style="width: 100%;">
 
-*Measured power curves. The peaks shift to higher rpm as the wind picks up.*
+*Our measured power curves. As the wind picks up, the peak moves to higher rpm.*
 
 ## What I Took Away
 
-The blade met every size and strength limit, but the power peaks landed at 1900 to 2300 rpm instead of our 1300 rpm target, and at 5 m/s we got about half of what the model predicted. The two big lessons were to let the model find the best rotor speed instead of picking it up front, and to use airfoil data at the low Reynolds numbers a blade this small actually sees, since our data started at 50,000 while the tip was closer to 10,000. A second version would center the design on the 2000 to 2500 rpm band, use finer brake steps so every peak gets measured, and add a repeated cycle fatigue test.
+The blade hit every size and strength limit, but the power peaked at 1900 to 2300 rpm instead of the 1300 rpm we designed for, and at 5 m/s we got about half of what the model said. Looking back, we picked 1300 rpm before the model could tell us where the best speed really was, and the airfoil data we used was measured at bigger Reynolds numbers than a blade this small actually sees. If I did it again, I'd let the model pick the rotor speed, use airfoil data that matches a small blade, take smaller brake steps so we actually catch every peak, and run a repeated test to check fatigue.
 
-*Reggie led the optimization script and Joshua led the testing and data. I wrote this page with help from Claude, working from our team's final design report.*
+*Reggie led the optimization script and Josh led the testing and data. I wrote this page with Claude's help, working from our team's final design report.*
